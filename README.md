@@ -77,7 +77,7 @@
 ### Типы Влияния (`impact`)
 ```json
 {
-    "Extra": "Очень Высокое",
+    "VERY_HIGH": "Очень Высокое",
     "High": "Высокое",
     "Medium": "Среднее",
     "Low": "Низкое"
@@ -86,10 +86,10 @@
 ### Типы Срочности (`urgency`)
 ```json
 {
-    "Extra": "Очень Высокое",
-    "High": "Высокое",
-    "Medium": "Среднее",
-    "Low": "Низкое"
+    "VERY_HIGH": "Очень Высокая",
+    "High": "Высокая",
+    "Medium": "Средняя",
+    "Low": "Низкая"
 }
 ```
 Приоритет формируется на основе показателя **влияния** и показателя **срочности**  
@@ -130,8 +130,8 @@
     "summary": "Краткий заголовок сбоя или проблемы",
     "description": "Подробное описание симптомов, ошибок и обстоятельств",
     "service": "Название затронутого сервиса или системы",
-    "impact": "LOW | MEDIUM | HIGH | VERY_HIGH",
-    "urgency": "LOW | MEDIUM | HIGH | VERY_HIGH",
+    "impact": "LOW | MEDIUM | HIGH | Extra",
+    "urgency": "LOW | MEDIUM | HIGH | Extra",
     "priority": "LOW | MEDIUM | HIGH | CRITICAL",
     "status": "REGISTERED | ASSIGNED | IN_PROGRESS | ON_HOLD | KNOWN_ERROR | RESOLVED | CLOSED",
     "workaround": "Временное обходное решение или null",
