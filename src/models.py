@@ -2,7 +2,6 @@ from typing import List, Literal, Optional
 
 from pydantic import BaseModel, field_validator
 
-# Допустимые значения полей
 Level = Literal["LOW", "MEDIUM", "HIGH", "VERY_HIGH"]
 Priority = Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"]
 Status = Literal[
@@ -12,7 +11,6 @@ Status = Literal[
 
 
 class IncidentCard(BaseModel):
-    # Обязательные поля (без значения по умолчанию)
     id: str
     ticket_type: Literal["incident", "problem"]
     summary: str
@@ -25,7 +23,6 @@ class IncidentCard(BaseModel):
     resolution_steps: List[str]
     tags: List[str]
 
-    # Необязательные поля (можно null)
     workaround: Optional[str] = None
     root_cause: Optional[str] = None
     permanent_fix: Optional[str] = None
