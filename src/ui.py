@@ -6,7 +6,7 @@ from rich.console import Console
 from rich.table import Table
 from rich.text import Text
 
-from models import Incident, TicketType, PRIORITY_RU, STATUS_RU, IMPACT_RU, URGENCY_RU
+from models import IncidentCard, PRIORITY_RU, STATUS_RU, IMPACT_RU, URGENCY_RU
 
 
 
@@ -25,8 +25,8 @@ class IncidentUI:
         return mapping.get(priority_value or "", "cyan")
 
     @staticmethod
-    def _to_dict(incident: Union[Incident, Dict[str, Any]]) -> Dict[str, Any]:
-        if isinstance(incident, Incident):
+    def _to_dict(incident: Union[IncidentCard, Dict[str, Any]]) -> Dict[str, Any]:
+        if isinstance(incident, IncidentCard):
             return incident.model_dump(mode="json")
         return dict(incident)
 
@@ -38,15 +38,10 @@ class IncidentUI:
 
     @staticmethod
     def _translate_code(mapping: Dict[Any, str], raw_value: Optional[str], fallback: str = "-") -> str:
-        if not raw_value:
-            return fallback
-        for enum_key, label in mapping.items():
-            if enum_key.value == raw_value:
-                return label
-        return str(raw_value)
+        return mapping[raw_value]
 
 
-    def build_incident_panel(self, incident: Union[Incident, Dict[str, Any]], show: bool = True) -> Panel:
+    def build_incident_panel(self, incident: Union[IncidentCard, Dict[str, Any]], show: bool = True) -> Panel:
         data = self._to_dict(incident)
 
         inc_id = data.get("id", "N/A")
@@ -60,7 +55,7 @@ class IncidentUI:
         description = data.get("description", '')
 
         border_style = self._priority_color(priority)
-        type_label = "PROBLEM (Проблема)" if ticket_type == TicketType.PROBLEM.value else "INCIDENT (Инцидент)"
+        type_label = "PROBLEM (Проблема)" if ticket_type == "problem" else "INCIDENT (Инцидент)"
 
         meta_table = Table.grid(padding=(0, 2))
         meta_table.add_column(style="bold cyan", no_wrap=True)
@@ -117,7 +112,7 @@ class IncidentUI:
             expand=False,
         )
 
-    def show_incident(self, incident: Union[Incident, Dict[str, Any]]) -> Panel:
+    def show_incident(self, incident: Union[IncidentCard, Dict[str, Any]]) -> Panel:
         panel = self.build_incident_panel(incident)
         self.console.print(panel)
         return panel

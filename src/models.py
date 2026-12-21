@@ -1,10 +1,12 @@
-from typing import List, Literal, Optional
+from typing import List, Literal, Optional, Dict
 
 from pydantic import BaseModel, field_validator
 
-Level = Literal["LOW", "MEDIUM", "HIGH", "VERY_HIGH"]
-Priority = Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"]
-Status = Literal[
+
+TICKET_TYPE = Literal["incident", "problem"]
+LEVEL = Literal["LOW", "MEDIUM", "HIGH", "VERY_HIGH"]
+PRIORITY = Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"]
+STATUS = Literal[
     "REGISTERED", "ASSIGNED", "IN_PROGRESS", "ON_HOLD",
     "KNOWN_ERROR", "RESOLVED", "CLOSED",
 ]
@@ -12,14 +14,14 @@ Status = Literal[
 
 class IncidentCard(BaseModel):
     id: str
-    ticket_type: Literal["incident", "problem"]
+    ticket_type: TICKET_TYPE
     summary: str
     description: str
     service: str
-    impact: Level
-    urgency: Level
-    priority: Priority
-    status: Status
+    impact: LEVEL
+    urgency: LEVEL
+    priority: PRIORITY
+    status: STATUS
     resolution_steps: List[str]
     tags: List[str]
 
@@ -41,3 +43,40 @@ class IncidentCard(BaseModel):
         if len(value) == 0:
             raise ValueError("нужен хотя бы один шаг решения")
         return value
+
+
+TICKET_TYPE_RU: Dict[TICKET_TYPE, str] = {
+    "incident": "Инцидент",
+    "problem": "Проблема",
+}
+
+IMPACT_RU: Dict[LEVEL, str] = {
+    "LOW": "Низкое",
+    "MEDIUM": "Среднее",
+    "HIGH": "Высокое",
+    "VERY_HIGH": "Очень высокое",
+}
+
+URGENCY_RU: Dict[LEVEL, str] = {
+    "LOW": "Низкая",
+    "MEDIUM": "Средняя",
+    "HIGH": "Высокая",
+    "VERY_HIGH": "Очень высокая",
+}
+
+PRIORITY_RU: Dict[PRIORITY, str] = {
+    "LOW": "Низкий",
+    "MEDIUM": "Средний",
+    "HIGH": "Высокий",
+    "CRITICAL": "Критичный",
+}
+
+STATUS_RU: Dict[STATUS, str] = {
+    "REGISTERED": "Зарегистрирована",
+    "ASSIGNED": "Назначена",
+    "IN_PROGRESS": "В работе",
+    "ON_HOLD": "Отложена",
+    "KNOWN_ERROR": "Известная ошибка",
+    "RESOLVED": "Решена",
+    "CLOSED": "Закрыта",
+}
