@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Union, Sequence
 
 from rich import box
 from rich.panel import Panel
@@ -9,6 +9,7 @@ from rich.text import Text
 from models import IncidentCard, PRIORITY_RU, STATUS_RU, IMPACT_RU, URGENCY_RU
 
 
+IncidentLike = Union[IncidentCard, Dict[str, Any]]
 
 class IncidentUI:
     def __init__(self, console: Optional[Console] = None):
@@ -23,6 +24,18 @@ class IncidentUI:
             "Зеленый": "green",
         }
         return mapping.get(priority_value or "", "cyan")
+
+    @staticmethod
+    def _status_color(status_code: Optional[str]) -> str:
+        mapping = {
+            "OPEN": "bold red",
+            "IN_PROGRESS": "yellow",
+            "KNOWN_ERROR": "magenta",
+            "RESOLVED": "green",
+            "COMPLETED": "green",
+            "CLOSED": "dim",
+        }
+        return mapping.get((status_code or "").upper(), "white")
 
     @staticmethod
     def _to_dict(incident: Union[IncidentCard, Dict[str, Any]]) -> Dict[str, Any]:
@@ -40,6 +53,62 @@ class IncidentUI:
     def _translate_code(mapping: Dict[Any, str], raw_value: Optional[str], fallback: str = "-") -> str:
         return mapping[raw_value]
 
+
+    def build_incidents_table(self, incidents: Sequence[IncidentLike], title: str = "Список инцидентов и проблем") -> Table:
+        table = Table(title=title, box=box.ROUNDED, header_style="bold cyan", expand=True)
+        table.add_column("ID", style="bold white", no_wrap=True, width=10)
+        table.add_column("Тип", no_wrap=True, width=8)
+        table.add_column("Приоритет", no_wrap=True, width=15)
+        table.add_column("Статус",  no_wrap=True, width=15)
+        table.add_column("Сервис", style="magenta", no_wrap=True, ratio=1)
+        table.add_column("Краткое описание", ratio=3)
+        table.add_column("Теги", ratio=1)
+
+        if not incidents:
+            table.add_row("-", '-', '-', '-', '-', "[dim]Нет данных[/dim]", '-')
+            return table
+
+        for item in incidents:
+            data = self._to_dict(item)
+            inc_id = str(data.get("id") or "N/A")
+
+            ticket_type = str(data.get("ticket_type") or "N/A")
+            type_badge = ("[bold cyan]PRB[/bold cyan]" if ticket_type == "problem" else "[bold cyan]INC[/bold cyan]")
+
+            priority_raw = data.get("priority")
+            priority_label = self._translate_code(PRIORITY_RU, priority_raw, fallback='-')
+            priority_style = self._priority_color(priority_label)
+
+            status_raw = data.get("status")
+            status_label = self._translate_code(STATUS_RU, status_raw, fallback='-')
+            status_style = self._status_color(str(status_raw))
+
+            service = str(data.get("service") or '-')
+            summary = str(data.get("summary") or "Без загаловка")
+
+            tags: List[str] = data.get("tags") or []
+            tags_str = " ".join(f"#{tag}" for tag in tags[:3]) if tags else "[dim]-[/dim]"
+
+            table.add_row(
+                inc_id,
+                type_badge,
+                f"[{priority_style}]{priority_label}[/{priority_style}]",
+                f"[{status_style}]{status_label}[/{status_style}]",
+                service,
+                summary,
+                tags_str,
+            )
+        return table
+
+
+    def show_incidents_table(
+        self,
+        incidents: Sequence[IncidentLike],
+        title: str = "Список инцидентов и проблем",
+    ) -> Table:
+        table = self.build_incidents_table(incidents, title=title)
+        self.console.print(table)
+        return table
 
     def build_incident_panel(self, incident: Union[IncidentCard, Dict[str, Any]], show: bool = True) -> Panel:
         data = self._to_dict(incident)
@@ -118,25 +187,63 @@ class IncidentUI:
         return panel
 
 if __name__ == "__main__":
-    sample_incident = {
-        "id": "INC-001",
-        "ticket_type": "incident",
-        "summary": "Обрыв IPsec VPN-туннеля между центральным офисом и филиалом",
-        "description": "С 09:30 пропала связность с подсетью филиала 10.24.0.0/16. В логах маршрутизатора зафиксированы ошибки фазы IKEv2 и таймауты DPD.",
-        "service": "site-to-site-vpn",
-        "impact": "HIGH",
-        "urgency": "HIGH",
-        "priority": "HIGH",
-        "status": "RESOLVED",
-        "workaround": "Временно перенаправить критичный трафик филиала через резервный WireGuard-туннель.",
-        "resolution_steps": [
-            "Проверить доступность внешнего IP-адреса шлюза филиала через ping и traceroute.",
-            "Перезапустить сессию IPsec VPN и проверить прохождение трафика.",
-        ],
-        "root_cause": "Рассинхронизация времени (NTP drift) на шлюзе филиала после перезагрузки.",
-        "permanent_fix": "Настроить резервный NTP-сервер и мониторинг рассинхронизации времени.",
-        "problem_id": None,
-        "tags": ["vpn", "ipsec", "ikev2", "branch"],
-    }
+    SAMPLE_INCIDENTS: List[Dict[str, Any]] = [
+        {
+            "id": "INC-001",
+            "ticket_type": "incident",
+            "summary": "Обрыв IPsec VPN-туннеля между центральным офисом и филиалом",
+            "description": "С 09:30 пропала связность с подсетью филиала 10.24.0.0/16. В логах маршрутизатора зафиксированы ошибки фазы IKEv2 и таймауты DPD.",
+            "service": "site-to-site-vpn",
+            "impact": "HIGH",
+            "urgency": "HIGH",
+            "priority": "HIGH",
+            "status": "RESOLVED",
+            "workaround": "Временно перенаправить критичный трафик филиала через резервный WireGuard-туннель.",
+            "resolution_steps": [
+                "Проверить доступность внешнего IP-адреса шлюза филиала через ping и traceroute.",
+                "Перезапустить сессию IPsec VPN и проверить прохождение трафика.",
+            ],
+            "root_cause": "Рассинхронизация времени (NTP drift) на шлюзе филиала после перезагрузки.",
+            "permanent_fix": "Настроить резервный NTP-сервер и мониторинг рассинхронизации времени.",
+            "problem_id": "PRB-010",
+            "tags": ["vpn", "ipsec", "ikev2", "branch"],
+        },
+        {
+            "id": "INC-002",
+            "ticket_type": "incident",
+            "summary": "Ошибка 502 при оплате картой в личном кабинете",
+            "description": "Таймауты при обращении шлюза к payments-api во время пиковой нагрузки.",
+            "service": "payments-api",
+            "impact": "CRITICAL",
+            "urgency": "HIGH",
+            "priority": "CRITICAL",
+            "status": "IN_PROGRESS",
+            "workaround": "Выполнить rolling restart подов payments-api.",
+            "resolution_steps": ["Проверить пул соединений к БД.", "Перезапустить проблемный pod."],
+            "root_cause": None,
+            "permanent_fix": None,
+            "problem_id": None,
+            "tags": ["502", "payments", "timeout"],
+        },
+        {
+            "id": "PRB-010",
+            "ticket_type": "problem",
+            "summary": "Периодический дрейф часов на шлюзах филиалов",
+            "description": "Повторяющийся сбой аутентификации VPN после обновления прошивки.",
+            "service": "edge-routers",
+            "impact": "MEDIUM",
+            "urgency": "LOW",
+            "priority": "LOW",
+            "status": "KNOWN_ERROR",
+            "workaround": "Синхронизация времени через chrony.",
+            "resolution_steps": ["Собрать диагностику с 3 филиалов."],
+            "root_cause": "Некорректный пул NTP в шаблоне конфигурации.",
+            "permanent_fix": "Обновить роль настройки NTP.",
+            "problem_id": None,
+            "tags": ["ntp", "routers"],
+        },
+    ]
     ui = IncidentUI()
-    ui.show_incident(incident=sample_incident)
+    ui.show_incidents_table(incidents=SAMPLE_INCIDENTS)
+    ui.console.print()
+    ui.show_incident(incident=SAMPLE_INCIDENTS[0])
